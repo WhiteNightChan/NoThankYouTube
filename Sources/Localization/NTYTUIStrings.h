@@ -1,6 +1,7 @@
 #import <Foundation/Foundation.h>
 
 #import "Core/NTYTTypes.h"
+#import "Core/NTYTDirectOptionState.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -20,6 +21,7 @@ FOUNDATION_EXPORT NSString *NTYTDoneTitle(void);
 FOUNDATION_EXPORT NSString *NTYTSelectAllTitle(void);
 FOUNDATION_EXPORT NSString *NTYTDeselectAllTitle(void);
 FOUNDATION_EXPORT NSString *NTYTBlockOptionTitle(NTYTBlockOptionID optionID);
+FOUNDATION_EXPORT NSString *NTYTDirectOptionTitle(NTYTDirectOptionID optionID);
 
 FOUNDATION_EXPORT NSString *NTYTAddTitle(void);
 FOUNDATION_EXPORT NSString *NTYTEditTitle(void);

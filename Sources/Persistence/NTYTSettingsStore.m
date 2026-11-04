@@ -56,7 +56,6 @@ static BOOL NTYTIsIntegerVersion(id value, NSInteger expected) {
 
 - (nullable NSDictionary *)dictionaryAtPath:(NSArray<NSString *> *)path
                                         root:(NSDictionary *)root
-                                missingValid:(BOOL *)missingValid
                                     degraded:(BOOL *)degraded;
 - (NSDictionary<NSNumber *, NSNumber *> *)readOptionOverrideMapFromListDictionary:(NSDictionary *)listDictionary
                                                               definition:(NTYTListDefinition *)definition
@@ -100,10 +99,10 @@ static BOOL NTYTIsIntegerVersion(id value, NSInteger expected) {
                 [[NTYTRawList alloc] initWithValidOptionOverrides:@{}
                                                    ruleOccurrences:@[]];
         }
-        NTYTRawSettings *raw = [[NTYTRawSettings alloc] initWithAbsent:YES
-                                                         baseDegraded:NO
-                                                                listStateMap:emptyListStateMap
-                                                              blockOptionState:[NTYTBlockOptionState allOffState]];
+        NTYTRawSettings *raw = [[NTYTRawSettings alloc] initWithListStateMap:emptyListStateMap
+                                                                baseDegraded:NO
+                                                            blockOptionState:[NTYTBlockOptionState allOffState]
+                                                           directOptionState:[NTYTDirectOptionState allOffState]];
         return [[NTYTSettingsLoadResult alloc]
             initWithLifecycleState:NTYTSettingsLifecycleStateAbsent
                        rawSettings:raw
@@ -184,7 +183,7 @@ static BOOL NTYTIsIntegerVersion(id value, NSInteger expected) {
     }];
 
     // Missing and explicit false are both effective Off. Only true survives canonically.
-    NSMutableDictionary<NSString *, NSNumber *> *validBlockValues = [NSMutableDictionary dictionary];
+    NSMutableDictionary<NSString *, NSNumber *> *validOptionValues = [NSMutableDictionary dictionary];
     id blockOptionObject = root[@"option"];
     if (blockOptionObject) {
         if (![blockOptionObject isKindOfClass:[NSDictionary class]]) {
@@ -194,36 +193,45 @@ static BOOL NTYTIsIntegerVersion(id value, NSInteger expected) {
                 @"blockShorts", @"blockPost", @"blockPlaylist", @"blockMix",
                 @"blockHorizontalShelf", @"blockFromYouTube",
                 @"blockAdSupportedFreeMovie", @"blockCellDivider", @"blockStation",
+                @"blockHomeChipBar", @"blockSearchChipBar", @"blockWatchPageChipBar",
+                @"blockSubscriptionTabChipBar", @"blockTopCornerRoundingBelowPlayer",
+                @"blockPullToFullscreenGesture", @"blockPortraitFullscreen",
             ]];
-            NSDictionary *blockOptionMap = (NSDictionary *)blockOptionObject;
-            for (id key in blockOptionMap) {
-                id value = blockOptionMap[key];
+            NSDictionary *rootOptionMap = (NSDictionary *)blockOptionObject;
+            for (id key in rootOptionMap) {
+                id value = rootOptionMap[key];
                 if (![key isKindOfClass:[NSString class]] ||
                     ![known containsObject:key] || !NTYTIsPropertyListBoolean(value)) {
                     degraded = YES;
                     continue;
                 }
-                validBlockValues[key] = @([value boolValue]);
+                validOptionValues[key] = @([value boolValue]);
             }
         }
     }
     NTYTBlockOptionState *blockOptionState = [[NTYTBlockOptionState alloc]
-        initWithBlockShorts:[validBlockValues[@"blockShorts"] boolValue]
-                 blockPost:[validBlockValues[@"blockPost"] boolValue]
-             blockPlaylist:[validBlockValues[@"blockPlaylist"] boolValue]
-                  blockMix:[validBlockValues[@"blockMix"] boolValue]
-      blockHorizontalShelf:[validBlockValues[@"blockHorizontalShelf"] boolValue]
-          blockFromYouTube:[validBlockValues[@"blockFromYouTube"] boolValue]
- blockAdSupportedFreeMovie:[validBlockValues[@"blockAdSupportedFreeMovie"] boolValue]
-          blockCellDivider:[validBlockValues[@"blockCellDivider"] boolValue]
-              blockStation:[validBlockValues[@"blockStation"] boolValue]];
+        initWithBlockShorts:[validOptionValues[@"blockShorts"] boolValue]
+                 blockPost:[validOptionValues[@"blockPost"] boolValue]
+             blockPlaylist:[validOptionValues[@"blockPlaylist"] boolValue]
+                  blockMix:[validOptionValues[@"blockMix"] boolValue]
+      blockHorizontalShelf:[validOptionValues[@"blockHorizontalShelf"] boolValue]
+          blockFromYouTube:[validOptionValues[@"blockFromYouTube"] boolValue]
+ blockAdSupportedFreeMovie:[validOptionValues[@"blockAdSupportedFreeMovie"] boolValue]
+          blockCellDivider:[validOptionValues[@"blockCellDivider"] boolValue]
+              blockStation:[validOptionValues[@"blockStation"] boolValue]];
+    NTYTDirectOptionState *directOptionState = [[NTYTDirectOptionState alloc]
+                initWithBlockHomeChipBar:[validOptionValues[@"blockHomeChipBar"] boolValue]
+                      blockSearchChipBar:[validOptionValues[@"blockSearchChipBar"] boolValue]
+                   blockWatchPageChipBar:[validOptionValues[@"blockWatchPageChipBar"] boolValue]
+             blockSubscriptionTabChipBar:[validOptionValues[@"blockSubscriptionTabChipBar"] boolValue]
+       blockTopCornerRoundingBelowPlayer:[validOptionValues[@"blockTopCornerRoundingBelowPlayer"] boolValue]
+            blockPullToFullscreenGesture:[validOptionValues[@"blockPullToFullscreenGesture"] boolValue]
+                 blockPortraitFullscreen:[validOptionValues[@"blockPortraitFullscreen"] boolValue]];
 
     NSMutableDictionary<NSNumber *, NTYTRawList *> *rawListStateMap = [NSMutableDictionary dictionary];
     for (NTYTListDefinition *definition in NTYTListDefinition.allDefinitions) {
-        BOOL missingValid = NO;
         NSDictionary *listDictionary = [self dictionaryAtPath:definition.storagePath
                                                          root:root
-                                                 missingValid:&missingValid
                                                      degraded:&degraded];
         if (!listDictionary) {
             rawListStateMap[@(definition.listID)] =
@@ -252,10 +260,10 @@ static BOOL NTYTIsIntegerVersion(id value, NSInteger expected) {
     }
 
     NTYTRawSettings *rawSettings =
-        [[NTYTRawSettings alloc] initWithAbsent:NO
-                                   baseDegraded:degraded
-                                          listStateMap:rawListStateMap
-                                        blockOptionState:blockOptionState];
+        [[NTYTRawSettings alloc] initWithListStateMap:rawListStateMap
+                                         baseDegraded:degraded
+                                     blockOptionState:blockOptionState
+                                    directOptionState:directOptionState];
     NTYTSettingsLifecycleState state = degraded
         ? NTYTSettingsLifecycleStateSupportedDegraded
         : NTYTSettingsLifecycleStateSupportedValid;
@@ -266,7 +274,6 @@ static BOOL NTYTIsIntegerVersion(id value, NSInteger expected) {
 
 - (NSDictionary *)dictionaryAtPath:(NSArray<NSString *> *)path
                                root:(NSDictionary *)root
-                       missingValid:(BOOL *)missingValid
                            degraded:(BOOL *)degraded {
     id current = root;
     for (NSString *component in path) {
@@ -276,9 +283,6 @@ static BOOL NTYTIsIntegerVersion(id value, NSInteger expected) {
         }
         id next = [(NSDictionary *)current objectForKey:component];
         if (!next) {
-            if (missingValid) {
-                *missingValid = YES;
-            }
             return nil;
         }
         if (![next isKindOfClass:[NSDictionary class]]) {
@@ -452,17 +456,25 @@ static BOOL NTYTIsIntegerVersion(id value, NSInteger expected) {
     }
 
     NTYTBlockOptionState *state = settings.blockOptionState;
-    NSMutableDictionary *blockOptionMap = [NSMutableDictionary dictionary];
-    if (state.blockShorts) blockOptionMap[@"blockShorts"] = @YES;
-    if (state.blockPost) blockOptionMap[@"blockPost"] = @YES;
-    if (state.blockPlaylist) blockOptionMap[@"blockPlaylist"] = @YES;
-    if (state.blockMix) blockOptionMap[@"blockMix"] = @YES;
-    if (state.blockHorizontalShelf) blockOptionMap[@"blockHorizontalShelf"] = @YES;
-    if (state.blockFromYouTube) blockOptionMap[@"blockFromYouTube"] = @YES;
-    if (state.blockAdSupportedFreeMovie) blockOptionMap[@"blockAdSupportedFreeMovie"] = @YES;
-    if (state.blockCellDivider) blockOptionMap[@"blockCellDivider"] = @YES;
-    if (state.blockStation) blockOptionMap[@"blockStation"] = @YES;
-    if (blockOptionMap.count > 0) root[@"option"] = blockOptionMap;
+    NSMutableDictionary *rootOptionMap = [NSMutableDictionary dictionary];
+    if (state.blockShorts) rootOptionMap[@"blockShorts"] = @YES;
+    if (state.blockPost) rootOptionMap[@"blockPost"] = @YES;
+    if (state.blockPlaylist) rootOptionMap[@"blockPlaylist"] = @YES;
+    if (state.blockMix) rootOptionMap[@"blockMix"] = @YES;
+    if (state.blockHorizontalShelf) rootOptionMap[@"blockHorizontalShelf"] = @YES;
+    if (state.blockFromYouTube) rootOptionMap[@"blockFromYouTube"] = @YES;
+    if (state.blockAdSupportedFreeMovie) rootOptionMap[@"blockAdSupportedFreeMovie"] = @YES;
+    if (state.blockCellDivider) rootOptionMap[@"blockCellDivider"] = @YES;
+    if (state.blockStation) rootOptionMap[@"blockStation"] = @YES;
+    NTYTDirectOptionState *directOptionState = settings.directOptionState;
+    if (directOptionState.blockHomeChipBar) rootOptionMap[@"blockHomeChipBar"] = @YES;
+    if (directOptionState.blockSearchChipBar) rootOptionMap[@"blockSearchChipBar"] = @YES;
+    if (directOptionState.blockWatchPageChipBar) rootOptionMap[@"blockWatchPageChipBar"] = @YES;
+    if (directOptionState.blockSubscriptionTabChipBar) rootOptionMap[@"blockSubscriptionTabChipBar"] = @YES;
+    if (directOptionState.blockTopCornerRoundingBelowPlayer) rootOptionMap[@"blockTopCornerRoundingBelowPlayer"] = @YES;
+    if (directOptionState.blockPullToFullscreenGesture) rootOptionMap[@"blockPullToFullscreenGesture"] = @YES;
+    if (directOptionState.blockPortraitFullscreen) rootOptionMap[@"blockPortraitFullscreen"] = @YES;
+    if (rootOptionMap.count > 0) root[@"option"] = rootOptionMap;
     return root;
 }
 

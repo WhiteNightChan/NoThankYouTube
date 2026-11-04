@@ -2,6 +2,7 @@
 
 #import "Core/NTYTTypes.h"
 #import "Core/NTYTBlockOptionState.h"
+#import "Core/NTYTDirectOptionState.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -31,9 +32,11 @@ NS_ASSUME_NONNULL_BEGIN
 
 @property(nonatomic, copy, readonly) NSDictionary<NSNumber *, NTYTStoredList *> *listStateMap;
 @property(nonatomic, strong, readonly) NTYTBlockOptionState *blockOptionState;
+@property(nonatomic, strong, readonly) NTYTDirectOptionState *directOptionState;
 
 - (instancetype)initWithListStateMap:(NSDictionary<NSNumber *, NTYTStoredList *> *)listStateMap
-                       blockOptionState:(NTYTBlockOptionState *)blockOptionState NS_DESIGNATED_INITIALIZER;
+                       blockOptionState:(NTYTBlockOptionState *)blockOptionState
+                      directOptionState:(NTYTDirectOptionState *)directOptionState NS_DESIGNATED_INITIALIZER;
 - (instancetype)init NS_UNAVAILABLE;
 - (NTYTStoredList *)listForID:(NTYTListID)listID;
 + (instancetype)emptySettings;
@@ -64,15 +67,15 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface NTYTRawSettings : NSObject
 
-@property(nonatomic, readonly, getter=isAbsent) BOOL absent;
 @property(nonatomic, readonly) BOOL baseDegraded;
 @property(nonatomic, copy, readonly) NSDictionary<NSNumber *, NTYTRawList *> *listStateMap;
 @property(nonatomic, strong, readonly) NTYTBlockOptionState *blockOptionState;
+@property(nonatomic, strong, readonly) NTYTDirectOptionState *directOptionState;
 
-- (instancetype)initWithAbsent:(BOOL)absent
-                  baseDegraded:(BOOL)baseDegraded
-                         listStateMap:(NSDictionary<NSNumber *, NTYTRawList *> *)listStateMap
-                       blockOptionState:(NTYTBlockOptionState *)blockOptionState NS_DESIGNATED_INITIALIZER;
+- (instancetype)initWithListStateMap:(NSDictionary<NSNumber *, NTYTRawList *> *)listStateMap
+                        baseDegraded:(BOOL)baseDegraded
+                    blockOptionState:(NTYTBlockOptionState *)blockOptionState
+                   directOptionState:(NTYTDirectOptionState *)directOptionState NS_DESIGNATED_INITIALIZER;
 - (instancetype)init NS_UNAVAILABLE;
 
 @end

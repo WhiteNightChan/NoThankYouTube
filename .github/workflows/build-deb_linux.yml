@@ -1,4 +1,4 @@
-name: Build and Draft Release Tweak
+name: '[Linux] Build and Draft Release Tweak'
 
 on:
   workflow_dispatch:
@@ -6,7 +6,7 @@ on:
 jobs:
   build:
     name: Build Tweak
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     permissions:
       contents: write
 
@@ -18,31 +18,47 @@ jobs:
           submodules: recursive
 
       - name: Install Dependencies
-        run: brew install make ldid dpkg
-
-      - name: Set PATH environment variable
         run: |
-          echo "$(brew --prefix make)/libexec/gnubin" >> $GITHUB_PATH
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            curl \
+            dpkg \
+            fakeroot \
+            git \
+            libtinfo6 \
+            libxml2-16 \
+            perl \
+            rsync \
+            xz-utils \
+            zip
+
+      - name: Set THEOS environment variable
+        run: |
           echo "THEOS=${{ github.workspace }}/theos" >> $GITHUB_ENV
 
-      - name: Cache Theos
+      - name: Restore Theos cache
         id: theos
-        uses: actions/cache@v5
-        env:
-          cache-name: theos_cache_13c2237
+        uses: actions/cache/restore@v5
         with:
           path: theos/
-          key: ${{ env.cache-name }}
-          restore-keys: ${{ env.cache-name }}
+          key: theos_linux_90af1a6_test-210562a
 
       - name: Setup Theos
         if: ${{ steps.theos.outputs.cache-hit != 'true' }}
         uses: actions/checkout@v6
         with:
           repository: theos/theos
-          ref: 13c22376b5d83ff759c1993de0a861e673aa522b
+          ref: 90af1a6c481f59c42fe2c8ea5a69dcc7a26d197a
           path: theos
           submodules: recursive
+
+      - name: Install iOS toolchain
+        if: ${{ steps.theos.outputs.cache-hit != 'true' }}
+        run: |
+          mkdir -p "$THEOS/toolchain"
+          curl -sL https://github.com/L1ghtmann/llvm-project/releases/download/test-210562a/iOSToolchain-$(uname -m).tar.xz | tar -xJf - -C "$THEOS/toolchain/"
+          test -x "$THEOS/toolchain/linux/iphone/bin/clang"
 
       - name: Download iOS SDK
         if: ${{ steps.theos.outputs.cache-hit != 'true' }}
@@ -51,14 +67,23 @@ jobs:
           cd sdks
           git sparse-checkout set --no-cone iPhoneOS16.5.sdk
           git checkout
-          mv *.sdk $THEOS/sdks
+          mv iPhoneOS16.5.sdk "$THEOS/sdks/"
+          cd ..
+          rm -rf sdks
+
+      - name: Save Theos cache
+        if: ${{ steps.theos.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v5
+        with:
+          path: theos/
+          key: theos_linux_90af1a6_test-210562a
 
       - name: Clone YouTubeHeader
         run: |
           if [ -d "$THEOS/include/YouTubeHeader" ]; then
-            cd $THEOS/include/YouTubeHeader && git pull
+            cd "$THEOS/include/YouTubeHeader" && git pull
           else
-            cd $THEOS/include && git clone --quiet --depth=1 https://github.com/WhiteNightChan/YouTubeHeader.git
+            cd "$THEOS/include" && git clone --quiet --depth=1 https://github.com/WhiteNightChan/YouTubeHeader.git
           fi
           rm -rf "$THEOS/include/YTHeaders"
           cp -r "$THEOS/include/YouTubeHeader" "$THEOS/include/YTHeaders"

@@ -33,6 +33,13 @@
 "ui.block_option.ad_supported_free_movie" = "Block Ad-Supported Free Movies";
 "ui.block_option.station" = "Block Station";
 "ui.block_option.cell_divider" = "Block Cell Dividers";
+"ui.direct_option.home_chip_bar" = "Block Home Chip Bar";
+"ui.direct_option.search_chip_bar" = "Block Search Chip Bar";
+"ui.direct_option.watch_page_chip_bar" = "Block Watch Page Chip Bar";
+"ui.direct_option.subscription_tab_chip_bar" = "Block Subscription Tab Chip Bar";
+"ui.direct_option.top_corner_rounding_below_player" = "Block Top Corner Rounding Below the Player";
+"ui.direct_option.pull_to_fullscreen_gesture" = "Block Pull-to-Fullscreen Gesture";
+"ui.direct_option.portrait_fullscreen" = "Block Portrait Fullscreen";
 "ui.option.generic" = "Option";
 "ui.lifecycle.absent" = "Absent";
 "ui.lifecycle.supported_valid" = "Supported / Valid";

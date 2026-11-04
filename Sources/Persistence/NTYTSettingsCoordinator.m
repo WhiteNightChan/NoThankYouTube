@@ -12,6 +12,36 @@
 
 static void *NTYTSettingsQueueKey = &NTYTSettingsQueueKey;
 
+static BOOL NTYTIsValidBlockOptionID(NTYTBlockOptionID optionID) {
+    switch (optionID) {
+        case NTYTBlockOptionIDShorts:
+        case NTYTBlockOptionIDPost:
+        case NTYTBlockOptionIDPlaylist:
+        case NTYTBlockOptionIDMix:
+        case NTYTBlockOptionIDHorizontalShelf:
+        case NTYTBlockOptionIDFromYouTube:
+        case NTYTBlockOptionIDAdSupportedFreeMovie:
+        case NTYTBlockOptionIDCellDivider:
+        case NTYTBlockOptionIDStation:
+            return YES;
+    }
+    return NO;
+}
+
+static BOOL NTYTIsValidDirectOptionID(NTYTDirectOptionID optionID) {
+    switch (optionID) {
+        case NTYTDirectOptionIDHomeChipBar:
+        case NTYTDirectOptionIDSearchChipBar:
+        case NTYTDirectOptionIDWatchPageChipBar:
+        case NTYTDirectOptionIDSubscriptionTabChipBar:
+        case NTYTDirectOptionIDTopCornerRoundingBelowPlayer:
+        case NTYTDirectOptionIDPullToFullscreenGesture:
+        case NTYTDirectOptionIDPortraitFullscreen:
+            return YES;
+    }
+    return NO;
+}
+
 @interface NTYTMutationResult ()
 
 - (instancetype)initWithSuccess:(BOOL)success
@@ -115,6 +145,8 @@ static void *NTYTSettingsQueueKey = &NTYTSettingsQueueKey;
                                           listID:(NTYTListID)listID;
 - (NTYTStoredSettings *)settingsByReplacingBlockOption:(NTYTBlockOptionID)optionID
                                                value:(BOOL)value;
+- (NTYTStoredSettings *)settingsByReplacingDirectOption:(NTYTDirectOptionID)optionID
+                                                value:(BOOL)value;
 - (NSUInteger)findRuleID:(NSUUID *)ruleID inRuleSequence:(NSArray<NTYTStoredRule *> *)ruleSequence;
 - (BOOL)ruleSequence:(NSArray<NTYTStoredRule *> *)ruleSequence
     containExpressionDuplicate:(NSString *)expression
@@ -264,8 +296,17 @@ static void *NTYTSettingsQueueKey = &NTYTSettingsQueueKey;
 - (BOOL)effectiveValueForBlockOption:(NTYTBlockOptionID)optionID {
     __block BOOL value = NO;
     [self performSynchronous:^{
-        if (optionID < NTYTBlockOptionIDShorts || optionID > NTYTBlockOptionIDStation) return;
+        if (!NTYTIsValidBlockOptionID(optionID)) return;
         value = [self.committedSettings.blockOptionState valueForOption:optionID];
+    }];
+    return value;
+}
+
+- (BOOL)effectiveValueForDirectOption:(NTYTDirectOptionID)optionID {
+    __block BOOL value = NO;
+    [self performSynchronous:^{
+        if (!NTYTIsValidDirectOptionID(optionID)) return;
+        value = [self.committedSettings.directOptionState valueForOption:optionID];
     }];
     return value;
 }
@@ -531,7 +572,7 @@ static void *NTYTSettingsQueueKey = &NTYTSettingsQueueKey;
                                         underlyingError:nil];
             return;
         }
-        if (optionID < NTYTBlockOptionIDShorts || optionID > NTYTBlockOptionIDStation) {
+        if (!NTYTIsValidBlockOptionID(optionID)) {
             result = [NTYTMutationResult failureWithCode:NTYTMutationErrorInvalidRequest
                                                  reason:NTYTMutationFailureReasonUnsupportedOption
                                         underlyingError:nil];
@@ -543,6 +584,32 @@ static void *NTYTSettingsQueueKey = &NTYTSettingsQueueKey;
         }
         result = [self commitCandidateSettingsOnQueue:
             [self settingsByReplacingBlockOption:optionID value:value]];
+    }];
+    return result;
+}
+
+- (NTYTMutationResult *)setEffectiveValue:(BOOL)value
+                          forDirectOption:(NTYTDirectOptionID)optionID {
+    __block NTYTMutationResult *result;
+    [self performSynchronous:^{
+        if (![self mutationsAllowedOnQueue]) {
+            result = [NTYTMutationResult failureWithCode:NTYTMutationErrorMutationProtected
+                                                 reason:NTYTMutationFailureReasonMutationProtected
+                                        underlyingError:nil];
+            return;
+        }
+        if (!NTYTIsValidDirectOptionID(optionID)) {
+            result = [NTYTMutationResult failureWithCode:NTYTMutationErrorInvalidRequest
+                                                 reason:NTYTMutationFailureReasonUnsupportedOption
+                                        underlyingError:nil];
+            return;
+        }
+        if ([self.committedSettings.directOptionState valueForOption:optionID] == value) {
+            result = [NTYTMutationResult noChangeResult];
+            return;
+        }
+        result = [self commitCandidateSettingsOnQueue:
+            [self settingsByReplacingDirectOption:optionID value:value]];
     }];
     return result;
 }
@@ -582,7 +649,8 @@ static void *NTYTSettingsQueueKey = &NTYTSettingsQueueKey;
         [self.committedSettings.listStateMap mutableCopy];
     listStateMap[@(listID)] = list;
     return [[NTYTStoredSettings alloc] initWithListStateMap:listStateMap
-                                            blockOptionState:self.committedSettings.blockOptionState];
+                                            blockOptionState:self.committedSettings.blockOptionState
+                                           directOptionState:self.committedSettings.directOptionState];
 }
 
 - (BOOL)commitPreparedSettingsOnQueue:(NTYTStoredSettings *)settings
@@ -612,6 +680,17 @@ static void *NTYTSettingsQueueKey = &NTYTSettingsQueueKey;
         firstBlockOptionState.blockAdSupportedFreeMovie != secondBlockOptionState.blockAdSupportedFreeMovie ||
         firstBlockOptionState.blockCellDivider != secondBlockOptionState.blockCellDivider ||
         firstBlockOptionState.blockStation != secondBlockOptionState.blockStation) {
+        return NO;
+    }
+    NTYTDirectOptionState *firstDirectOptionState = first.directOptionState;
+    NTYTDirectOptionState *secondDirectOptionState = second.directOptionState;
+    if (firstDirectOptionState.blockHomeChipBar != secondDirectOptionState.blockHomeChipBar ||
+        firstDirectOptionState.blockSearchChipBar != secondDirectOptionState.blockSearchChipBar ||
+        firstDirectOptionState.blockWatchPageChipBar != secondDirectOptionState.blockWatchPageChipBar ||
+        firstDirectOptionState.blockSubscriptionTabChipBar != secondDirectOptionState.blockSubscriptionTabChipBar ||
+        firstDirectOptionState.blockTopCornerRoundingBelowPlayer != secondDirectOptionState.blockTopCornerRoundingBelowPlayer ||
+        firstDirectOptionState.blockPullToFullscreenGesture != secondDirectOptionState.blockPullToFullscreenGesture ||
+        firstDirectOptionState.blockPortraitFullscreen != secondDirectOptionState.blockPortraitFullscreen) {
         return NO;
     }
     for (NTYTListDefinition *definition in NTYTListDefinition.allDefinitions) {
@@ -707,7 +786,24 @@ static void *NTYTSettingsQueueKey = &NTYTSettingsQueueKey;
           blockCellDivider:optionID == NTYTBlockOptionIDCellDivider ? value : current.blockCellDivider
               blockStation:optionID == NTYTBlockOptionIDStation ? value : current.blockStation];
     return [[NTYTStoredSettings alloc] initWithListStateMap:self.committedSettings.listStateMap
-                                      blockOptionState:blockOptionState];
+                                      blockOptionState:blockOptionState
+                                     directOptionState:self.committedSettings.directOptionState];
+}
+
+- (NTYTStoredSettings *)settingsByReplacingDirectOption:(NTYTDirectOptionID)optionID
+                                                value:(BOOL)value {
+    NTYTDirectOptionState *current = self.committedSettings.directOptionState;
+    NTYTDirectOptionState *directOptionState = [[NTYTDirectOptionState alloc]
+                initWithBlockHomeChipBar:optionID == NTYTDirectOptionIDHomeChipBar ? value : current.blockHomeChipBar
+                      blockSearchChipBar:optionID == NTYTDirectOptionIDSearchChipBar ? value : current.blockSearchChipBar
+                   blockWatchPageChipBar:optionID == NTYTDirectOptionIDWatchPageChipBar ? value : current.blockWatchPageChipBar
+             blockSubscriptionTabChipBar:optionID == NTYTDirectOptionIDSubscriptionTabChipBar ? value : current.blockSubscriptionTabChipBar
+       blockTopCornerRoundingBelowPlayer:optionID == NTYTDirectOptionIDTopCornerRoundingBelowPlayer ? value : current.blockTopCornerRoundingBelowPlayer
+            blockPullToFullscreenGesture:optionID == NTYTDirectOptionIDPullToFullscreenGesture ? value : current.blockPullToFullscreenGesture
+                 blockPortraitFullscreen:optionID == NTYTDirectOptionIDPortraitFullscreen ? value : current.blockPortraitFullscreen];
+    return [[NTYTStoredSettings alloc] initWithListStateMap:self.committedSettings.listStateMap
+                                        blockOptionState:self.committedSettings.blockOptionState
+                                       directOptionState:directOptionState];
 }
 
 - (NSUInteger)findRuleID:(NSUUID *)ruleID inRuleSequence:(NSArray<NTYTStoredRule *> *)ruleSequence {

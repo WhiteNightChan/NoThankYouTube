@@ -23,6 +23,13 @@
 @implementation NTYTBlockOptionSwitch
 @end
 
+@interface NTYTDirectOptionSwitch : UISwitch
+@property(nonatomic) NTYTDirectOptionID optionID;
+@end
+
+@implementation NTYTDirectOptionSwitch
+@end
+
 @interface NTYTCategoryViewController ()
 @property(nonatomic) NTYTSettingsCategoryPage categoryPage;
 @property(nonatomic, copy) NSArray<NSNumber *> *listIDs;
@@ -151,7 +158,7 @@
 
 - (NSInteger)tableView:(UITableView *)tableView numberOfRowsInSection:(NSInteger)section {
     if (self.categoryPage == NTYTSettingsCategoryPageOption) {
-        return 9;
+        return 16;
     }
     NSInteger listSection = section;
     NTYTListDefinition *definition =
@@ -169,6 +176,25 @@
     cell.selectionStyle = UITableViewCellSelectionStyleDefault;
 
     if (self.categoryPage == NTYTSettingsCategoryPageOption) {
+        if (indexPath.row >= 9) {
+            NSArray<NSNumber *> *directOptionIDs = @[
+                @(NTYTDirectOptionIDHomeChipBar), @(NTYTDirectOptionIDSearchChipBar),
+                @(NTYTDirectOptionIDWatchPageChipBar), @(NTYTDirectOptionIDSubscriptionTabChipBar),
+                @(NTYTDirectOptionIDTopCornerRoundingBelowPlayer),
+                @(NTYTDirectOptionIDPullToFullscreenGesture), @(NTYTDirectOptionIDPortraitFullscreen),
+            ];
+            NTYTDirectOptionID optionID = (NTYTDirectOptionID)directOptionIDs[indexPath.row - 9].integerValue;
+            [cell configureWithText:NTYTDirectOptionTitle(optionID)];
+            cell.selectionStyle = UITableViewCellSelectionStyleNone;
+            NTYTDirectOptionSwitch *toggle = [NTYTDirectOptionSwitch new];
+            toggle.optionID = optionID;
+            toggle.on = [NTYTSettingsCoordinator.sharedCoordinator effectiveValueForDirectOption:optionID];
+            toggle.enabled = NTYTSettingsCoordinator.sharedCoordinator.mutationsAllowed;
+            [toggle addTarget:self action:@selector(directOptionSwitchChanged:)
+             forControlEvents:UIControlEventValueChanged];
+            cell.accessoryView = toggle;
+            return cell;
+        }
         NSArray<NSNumber *> *optionIDs = @[
             @(NTYTBlockOptionIDShorts), @(NTYTBlockOptionIDFromYouTube),
             @(NTYTBlockOptionIDAdSupportedFreeMovie), @(NTYTBlockOptionIDStation),
@@ -261,6 +287,24 @@
         [[NTYTSettingsCoordinator sharedCoordinator] setEffectiveValue:sender.isOn
                                                              forOption:sender.optionID
                                                                  listID:sender.listID];
+    [self.tableView reloadData];
+    [self updateLifecyclePresentation];
+    if (!result.isSuccess) {
+        UIAlertController *alert =
+            [UIAlertController alertControllerWithTitle:NTYTAppName()
+                                                message:NTYTMutationErrorText(result)
+                                         preferredStyle:UIAlertControllerStyleAlert];
+        [alert addAction:[UIAlertAction actionWithTitle:NTYTOKTitle()
+                                                  style:UIAlertActionStyleDefault
+                                                handler:nil]];
+        [self presentViewController:alert animated:YES completion:nil];
+    }
+}
+
+- (void)directOptionSwitchChanged:(NTYTDirectOptionSwitch *)sender {
+    NTYTMutationResult *result =
+        [[NTYTSettingsCoordinator sharedCoordinator] setEffectiveValue:sender.isOn
+                                                     forDirectOption:sender.optionID];
     [self.tableView reloadData];
     [self updateLifecyclePresentation];
     if (!result.isSuccess) {

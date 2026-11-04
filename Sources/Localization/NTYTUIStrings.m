@@ -92,6 +92,19 @@ NSString *NTYTBlockOptionTitle(NTYTBlockOptionID optionID) {
     return NTYTLocalizedString(@"ui.category.option");
 }
 
+NSString *NTYTDirectOptionTitle(NTYTDirectOptionID optionID) {
+    switch (optionID) {
+        case NTYTDirectOptionIDHomeChipBar: return NTYTLocalizedString(@"ui.direct_option.home_chip_bar");
+        case NTYTDirectOptionIDSearchChipBar: return NTYTLocalizedString(@"ui.direct_option.search_chip_bar");
+        case NTYTDirectOptionIDWatchPageChipBar: return NTYTLocalizedString(@"ui.direct_option.watch_page_chip_bar");
+        case NTYTDirectOptionIDSubscriptionTabChipBar: return NTYTLocalizedString(@"ui.direct_option.subscription_tab_chip_bar");
+        case NTYTDirectOptionIDTopCornerRoundingBelowPlayer: return NTYTLocalizedString(@"ui.direct_option.top_corner_rounding_below_player");
+        case NTYTDirectOptionIDPullToFullscreenGesture: return NTYTLocalizedString(@"ui.direct_option.pull_to_fullscreen_gesture");
+        case NTYTDirectOptionIDPortraitFullscreen: return NTYTLocalizedString(@"ui.direct_option.portrait_fullscreen");
+    }
+    return NTYTLocalizedString(@"ui.category.option");
+}
+
 NSString *NTYTAddTitle(void) { return NTYTLocalizedString(@"ui.rule.editor.add_title"); }
 NSString *NTYTEditTitle(void) { return NTYTLocalizedString(@"ui.rule.editor.edit_title"); }
 NSString *NTYTSearchPlaceholder(void) { return NTYTLocalizedString(@"ui.rule.list.search_placeholder"); }

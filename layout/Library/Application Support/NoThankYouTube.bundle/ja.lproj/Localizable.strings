@@ -33,6 +33,13 @@
 "ui.block_option.ad_supported_free_movie" = "広告付き無料映画をブロック";
 "ui.block_option.station" = "ステーションをブロック";
 "ui.block_option.cell_divider" = "Cell Divider をブロック";
+"ui.direct_option.home_chip_bar" = "ホームのChip Barをブロック";
+"ui.direct_option.search_chip_bar" = "検索のChip Barをブロック";
+"ui.direct_option.watch_page_chip_bar" = "動画ページのChip Barをブロック";
+"ui.direct_option.subscription_tab_chip_bar" = "登録チャンネルタブのChip Barをブロック";
+"ui.direct_option.top_corner_rounding_below_player" = "動画ページ下部コンテンツ上端の丸みをブロック";
+"ui.direct_option.pull_to_fullscreen_gesture" = "引っ張り操作によるフルスクリーン化をブロック";
+"ui.direct_option.portrait_fullscreen" = "縦型フルスクリーンをブロック";
 "ui.option.generic" = "オプション";
 "ui.lifecycle.absent" = "未作成";
 "ui.lifecycle.supported_valid" = "対応 / 正常";

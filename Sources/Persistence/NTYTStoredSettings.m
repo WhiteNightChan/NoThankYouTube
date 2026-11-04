@@ -32,12 +32,15 @@
 @implementation NTYTStoredSettings
 
 - (instancetype)initWithListStateMap:(NSDictionary<NSNumber *,NTYTStoredList *> *)listStateMap
-                       blockOptionState:(NTYTBlockOptionState *)blockOptionState {
+                       blockOptionState:(NTYTBlockOptionState *)blockOptionState
+                      directOptionState:(NTYTDirectOptionState *)directOptionState {
     self = [super init];
     if (self) {
         _listStateMap = [listStateMap copy];
         NSParameterAssert(blockOptionState);
         _blockOptionState = blockOptionState;
+        NSParameterAssert(directOptionState);
+        _directOptionState = directOptionState;
     }
     return self;
 }
@@ -53,7 +56,9 @@
         listStateMap[@(definition.listID)] =
             [[NTYTStoredList alloc] initWithOptionOverrides:@{} ruleSequence:@[]];
     }
-    return [[self alloc] initWithListStateMap:listStateMap blockOptionState:[NTYTBlockOptionState allOffState]];
+    return [[self alloc] initWithListStateMap:listStateMap
+                           blockOptionState:[NTYTBlockOptionState allOffState]
+                          directOptionState:[NTYTDirectOptionState allOffState]];
 }
 
 @end
@@ -87,17 +92,18 @@
 
 @implementation NTYTRawSettings
 
-- (instancetype)initWithAbsent:(BOOL)absent
-                  baseDegraded:(BOOL)baseDegraded
-                         listStateMap:(NSDictionary<NSNumber *,NTYTRawList *> *)listStateMap
-                       blockOptionState:(NTYTBlockOptionState *)blockOptionState {
+- (instancetype)initWithListStateMap:(NSDictionary<NSNumber *,NTYTRawList *> *)listStateMap
+                        baseDegraded:(BOOL)baseDegraded
+                    blockOptionState:(NTYTBlockOptionState *)blockOptionState
+                   directOptionState:(NTYTDirectOptionState *)directOptionState {
     self = [super init];
     if (self) {
-        _absent = absent;
         _baseDegraded = baseDegraded;
         _listStateMap = [listStateMap copy];
         NSParameterAssert(blockOptionState);
         _blockOptionState = blockOptionState;
+        NSParameterAssert(directOptionState);
+        _directOptionState = directOptionState;
     }
     return self;
 }

@@ -1,8 +1,14 @@
 #import "NTYTContentQualifier.h"
 
-#import <YouTubeHeader/YTIElementRenderer.h>
-#import <YouTubeHeader/YTIHorizontalListSupportedRenderers.h>
+#import <objc/message.h>
 
+#import <YouTubeHeader/GPBExtensionDescriptor.h>
+#import <YouTubeHeader/YTIElementRenderer.h>
+#import <YouTubeHeader/YTIElementRendererRoot.h>
+#import <YouTubeHeader/YTIHorizontalListSupportedRenderers.h>
+#import <YouTubeHeader/YTIRenderer.h>
+
+#import "Debug/LogHelper.h"
 #import "Extraction/NTYTElementQualificationPrivate.h"
 #import "Extraction/NTYTProtobufReader.h"
 
@@ -116,6 +122,47 @@ static NTYTPresentationQualification NTYTPresentationForMessages(NSArray<NSData 
     if (!messages) return NTYTPresentationQualificationUnavailable;
     return messages.count > 0 ? NTYTPresentationQualificationConfirmed
                               : NTYTPresentationQualificationNotConfirmed;
+}
+
+static NSString *NTYTPresentationQualificationLogName(
+    NTYTPresentationQualification qualification) {
+    switch (qualification) {
+        case NTYTPresentationQualificationNotConfirmed:
+            return @"NotConfirmed";
+        case NTYTPresentationQualificationConfirmed:
+            return @"Confirmed";
+        case NTYTPresentationQualificationUnavailable:
+            return @"Unavailable";
+    }
+    return @"Invalid";
+}
+
+static NTYTPresentationQualification NTYTCellDividerQualification(NSData *data) {
+    NTYTPresentationQualification divider =
+        NTYTPresentationForMessages(
+            NTYTSafeMessages(data, @[@1, @168777401, @5, @347043917]));
+    NTYTPresentationQualification spacing =
+        NTYTPresentationForMessages(
+            NTYTSafeMessages(data, @[@1, @168777401, @5, @244010342]));
+
+    NTYTPresentationQualification result = NTYTPresentationQualificationNotConfirmed;
+    if (divider == NTYTPresentationQualificationConfirmed ||
+        spacing == NTYTPresentationQualificationConfirmed) {
+        result = NTYTPresentationQualificationConfirmed;
+    } else if (divider == NTYTPresentationQualificationUnavailable ||
+               spacing == NTYTPresentationQualificationUnavailable) {
+        result = NTYTPresentationQualificationUnavailable;
+    }
+
+    if (divider != NTYTPresentationQualificationNotConfirmed ||
+        spacing != NTYTPresentationQualificationNotConfirmed) {
+        NTYTLog(@"[QualDiag] cellDivider divider=%@ spacing=%@ aggregate=%@",
+                NTYTPresentationQualificationLogName(divider),
+                NTYTPresentationQualificationLogName(spacing),
+                NTYTPresentationQualificationLogName(result));
+    }
+
+    return result;
 }
 
 static NTYTPresentationQualification NTYTAdSupportedFreeMovieQualification(NSData *data) {
@@ -251,6 +298,54 @@ static NTYTSemanticQualificationResult *NTYTShortsShelfQualification(NTYTPresent
 
 @implementation NTYTContentQualifier
 
++ (NTYTSubscriptionChipBarQualification)subscriptionChipBarQualificationForRenderer:(YTIRenderer *)renderer {
+    @try {
+        Class rendererClass = NSClassFromString(@"YTIRenderer");
+        if (!rendererClass || ![renderer isKindOfClass:rendererClass]) {
+            return NTYTSubscriptionChipBarQualificationUnavailable;
+        }
+
+        Class rootClass = NSClassFromString(@"YTIElementRendererRoot");
+        if (!rootClass) {
+            return NTYTSubscriptionChipBarQualificationUnavailable;
+        }
+
+        GPBExtensionDescriptor *descriptor =
+            ((GPBExtensionDescriptor *(*)(id, SEL))objc_msgSend)(
+                (id)rootClass, @selector(elementRenderer));
+        if (!descriptor) {
+            return NTYTSubscriptionChipBarQualificationUnavailable;
+        }
+        if (![renderer hasExtension:descriptor]) {
+            return NTYTSubscriptionChipBarQualificationNotConfirmed;
+        }
+
+        id elementValue = [renderer getExtension:descriptor];
+        Class elementClass = NSClassFromString(@"YTIElementRenderer");
+        if (!elementClass || ![elementValue isKindOfClass:elementClass]) {
+            return NTYTSubscriptionChipBarQualificationUnavailable;
+        }
+        YTIElementRenderer *elementRenderer = elementValue;
+        if (!elementRenderer.hasElementData) {
+            return NTYTSubscriptionChipBarQualificationNotConfirmed;
+        }
+
+        NSData *data = [elementRenderer.elementData copy];
+        if (![data isKindOfClass:[NSData class]]) {
+            return NTYTSubscriptionChipBarQualificationUnavailable;
+        }
+        if (![NTYTProtobufReader validateMessageData:data error:nil]) {
+            return NTYTSubscriptionChipBarQualificationUnavailable;
+        }
+        NSArray<NSData *> *messages = NTYTSafeMessages(data, @[@1, @168777401, @5, @33556249]);
+        if (!messages) return NTYTSubscriptionChipBarQualificationUnavailable;
+        return messages.count > 0 ? NTYTSubscriptionChipBarQualificationConfirmed
+                                  : NTYTSubscriptionChipBarQualificationNotConfirmed;
+    } @catch (__unused NSException *exception) {
+        return NTYTSubscriptionChipBarQualificationUnavailable;
+    }
+}
+
 + (NTYTElementQualification *)qualificationForElementRenderer:(YTIElementRenderer *)elementRenderer {
     return [self qualificationForElementRenderer:elementRenderer standaloneHorizontalOnly:NO];
 }
@@ -262,12 +357,10 @@ static NTYTSemanticQualificationResult *NTYTShortsShelfQualification(NTYTPresent
 + (NTYTElementQualification *)qualificationForElementRenderer:(YTIElementRenderer *)elementRenderer
                                    standaloneHorizontalOnly:(BOOL)standaloneOnly {
     NSData *data = nil;
-    if ([elementRenderer respondsToSelector:@selector(elementData)]) {
-        id value = [elementRenderer elementData];
-        if ([value isKindOfClass:[NSData class]]) {
-            NSData *captured = [value copy];
-            if ([NTYTProtobufReader validateMessageData:captured error:nil]) data = captured;
-        }
+    id value = elementRenderer.elementData;
+    if ([value isKindOfClass:[NSData class]]) {
+        NSData *captured = [value copy];
+        if ([NTYTProtobufReader validateMessageData:captured error:nil]) data = captured;
     }
 
     NTYTPresentationQualification horizontal;
@@ -286,21 +379,15 @@ static NTYTSemanticQualificationResult *NTYTShortsShelfQualification(NTYTPresent
     if (!standaloneOnly) {
         BOOL standardVideo = NO;
         BOOL post = NO;
-        if (![elementRenderer respondsToSelector:@selector(hasCompatibilityOptions)] ||
-            [elementRenderer hasCompatibilityOptions]) {
-            id options = [elementRenderer compatibilityOptions];
-            if ([options respondsToSelector:@selector(useVideoCellControllerOnIos)]) {
-                standardVideo = [(YTIElementRendererCompatibilityOptions *)options useVideoCellControllerOnIos];
-            }
-            if ([options respondsToSelector:@selector(useBackstageCellControllerOnIos)]) {
-                post = [(YTIElementRendererCompatibilityOptions *)options useBackstageCellControllerOnIos];
-            }
+        if (elementRenderer.hasCompatibilityOptions) {
+            YTIElementRendererCompatibilityOptions *options = elementRenderer.compatibilityOptions;
+            standardVideo = options.useVideoCellControllerOnIos;
+            post = options.useBackstageCellControllerOnIos;
         }
         fromYouTube = NTYTPresentationForMessages(NTYTSafeMessages(data, @[@1, @168777401, @5, @400581496]));
         BOOL fromYouTubeVideo = fromYouTube == NTYTPresentationQualificationConfirmed;
         freeMovie = NTYTAdSupportedFreeMovieQualification(data);
-        cellDivider = NTYTPresentationForMessages(
-            NTYTSafeMessages(data, @[@1, @168777401, @5, @347043917]));
+        cellDivider = NTYTCellDividerQualification(data);
         BOOL video = standardVideo || fromYouTubeVideo ||
                      freeMovie == NTYTPresentationQualificationConfirmed;
         NTYTPlaylistFamilyEvaluation playlistEvaluation = NTYTEvaluatePlaylistFamily(data);
@@ -348,24 +435,25 @@ static NTYTSemanticQualificationResult *NTYTShortsShelfQualification(NTYTPresent
     if (items.count == 0) {
         return NTYTShortsShelfQualification(NTYTPresentationQualificationNotConfirmed);
     }
+
     Class wrapperClass = NSClassFromString(@"YTIHorizontalListSupportedRenderers");
     Class elementClass = NSClassFromString(@"YTIElementRenderer");
+    if (!wrapperClass || !elementClass) {
+        return NTYTShortsShelfQualification(NTYTPresentationQualificationUnavailable);
+    }
+
     BOOL allCellsConfirmed = YES;
     for (id entry in items) {
-        if (!wrapperClass || ![entry isKindOfClass:wrapperClass]) {
+        if (![entry isKindOfClass:wrapperClass]) {
             return NTYTShortsShelfQualification(NTYTPresentationQualificationUnavailable);
         }
         YTIHorizontalListSupportedRenderers *wrapper =
             (YTIHorizontalListSupportedRenderers *)entry;
-        if (![wrapper respondsToSelector:@selector(elementRenderer)]) {
-            return NTYTShortsShelfQualification(NTYTPresentationQualificationUnavailable);
-        }
         YTIElementRenderer *element = wrapper.elementRenderer;
-        if (!elementClass || ![element isKindOfClass:elementClass] ||
-            ![element respondsToSelector:@selector(elementData)]) {
+        if (![element isKindOfClass:elementClass]) {
             return NTYTShortsShelfQualification(NTYTPresentationQualificationUnavailable);
         }
-        id value = [element elementData];
+        id value = element.elementData;
         if (![value isKindOfClass:[NSData class]] ||
             ![NTYTProtobufReader validateMessageData:value error:nil]) {
             return NTYTShortsShelfQualification(NTYTPresentationQualificationUnavailable);

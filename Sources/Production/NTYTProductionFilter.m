@@ -51,21 +51,11 @@ static NSString *NTYTChannelCollectionLogValue(NTYTChannelIdentityCollection *co
         [entry isKindOfClass:itemSectionWrapperClass]) {
         YTIItemSectionSupportedRenderers *wrapper =
             (YTIItemSectionSupportedRenderers *)entry;
-        if (![wrapper respondsToSelector:@selector(elementRenderer)]) {
-            NTYTLog(@"[FilterDiag] keep child: wrapper=%@ has no elementRenderer",
-                    NSStringFromClass([wrapper class]));
-            return nil;
-        }
         element = wrapper.elementRenderer;
     } else if (verticalListWrapperClass &&
                [entry isKindOfClass:verticalListWrapperClass]) {
         YTIVerticalListSupportedRenderers *wrapper =
             (YTIVerticalListSupportedRenderers *)entry;
-        if (![wrapper respondsToSelector:@selector(elementRenderer)]) {
-            NTYTLog(@"[FilterDiag] keep child: wrapper=%@ has no elementRenderer",
-                    NSStringFromClass([wrapper class]));
-            return nil;
-        }
         element = wrapper.elementRenderer;
     } else {
         NTYTLog(@"[FilterDiag] keep child: unsupported wrapper=%@",

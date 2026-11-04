@@ -47,6 +47,11 @@ static NSError *NTYTAssemblyError(NSString *message) {
             degraded = YES;
             blockOptionState = [NTYTBlockOptionState allOffState];
         }
+        NTYTDirectOptionState *directOptionState = rawSettings.directOptionState;
+        if (![directOptionState isKindOfClass:[NTYTDirectOptionState class]]) {
+            degraded = YES;
+            directOptionState = [NTYTDirectOptionState allOffState];
+        }
         NSMutableSet<NSString *> *acceptedUUIDs = [NSMutableSet set];
         NSMutableDictionary<NSNumber *, NTYTStoredList *> *storedListStateMap =
             [NSMutableDictionary dictionary];
@@ -149,10 +154,12 @@ static NSError *NTYTAssemblyError(NSString *message) {
 
         NTYTStoredSettings *acceptedSettings =
             [[NTYTStoredSettings alloc] initWithListStateMap:storedListStateMap
-                                              blockOptionState:blockOptionState];
+                                              blockOptionState:blockOptionState
+                                             directOptionState:directOptionState];
         NTYTRuntimeSettingsSnapshot *snapshot =
-            [[NTYTRuntimeSettingsSnapshot alloc] initWithListStates:runtimeListStateMap
-                                                            blockOptionState:blockOptionState];
+            [[NTYTRuntimeSettingsSnapshot alloc] initWithListStateMap:runtimeListStateMap
+                                                       blockOptionState:blockOptionState
+                                                      directOptionState:directOptionState];
         return [[NTYTSnapshotAssemblyResult alloc]
             initWithAcceptedSettings:acceptedSettings
                              snapshot:snapshot
@@ -188,10 +195,10 @@ static NSError *NTYTAssemblyError(NSString *message) {
                                                ruleOccurrences:occurrences];
     }
 
-    NTYTRawSettings *raw = [[NTYTRawSettings alloc] initWithAbsent:NO
-                                                     baseDegraded:NO
-                                                            listStateMap:rawListStateMap
-                                                          blockOptionState:settings.blockOptionState];
+    NTYTRawSettings *raw = [[NTYTRawSettings alloc] initWithListStateMap:rawListStateMap
+                                                           baseDegraded:NO
+                                                       blockOptionState:settings.blockOptionState
+                                                      directOptionState:settings.directOptionState];
     NSError *assemblyError = nil;
     NTYTSnapshotAssemblyResult *result = [self assembleRawSettings:raw error:&assemblyError];
     if (!result || result.hadDegradation) {

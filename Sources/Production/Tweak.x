@@ -10,9 +10,8 @@
 
 - (void)displaySectionsWithReloadingSectionControllerByRenderer:(id)renderer {
     @try {
-        id originalValue = [self valueForKey:@"_sectionRenderers"];
-        if ([originalValue isKindOfClass:[NSArray class]]) {
-            NSArray *sectionRenderers = (NSArray *)originalValue;
+        NSMutableArray *sectionRenderers = self.sectionRenderers;
+        if ([sectionRenderers isKindOfClass:[NSArray class]]) {
             [NTYTSectionCollectionAdapter filterSectionCollection:sectionRenderers];
         }
     } @catch (__unused NSException *exception) {

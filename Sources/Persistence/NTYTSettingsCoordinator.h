@@ -1,6 +1,7 @@
 #import <Foundation/Foundation.h>
 
 #import "Core/NTYTTypes.h"
+#import "Core/NTYTDirectOptionState.h"
 
 @class NTYTStoredRule;
 @class NTYTPreparedImport;
@@ -49,6 +50,7 @@ typedef NS_ENUM(NSInteger, NTYTImportCommitStatus) {
 - (NSArray<NTYTStoredRule *> *)ruleSequenceForListID:(NTYTListID)listID;
 - (BOOL)effectiveValueForOption:(NTYTListOptionID)optionID listID:(NTYTListID)listID;
 - (BOOL)effectiveValueForBlockOption:(NTYTBlockOptionID)optionID;
+- (BOOL)effectiveValueForDirectOption:(NTYTDirectOptionID)optionID;
 
 - (NTYTMutationResult *)addExpression:(NSString *)rawExpression listID:(NTYTListID)listID;
 - (NTYTMutationResult *)editRuleID:(NSUUID *)ruleID
@@ -64,6 +66,8 @@ typedef NS_ENUM(NSInteger, NTYTImportCommitStatus) {
                                     listID:(NTYTListID)listID;
 - (NTYTMutationResult *)setEffectiveValue:(BOOL)value
                            forBlockOption:(NTYTBlockOptionID)optionID;
+- (NTYTMutationResult *)setEffectiveValue:(BOOL)value
+                          forDirectOption:(NTYTDirectOptionID)optionID;
 
 // A nil token starts an attempt; a returned token authorizes only that destination state.
 - (NTYTImportCommitResult *)commitPreparedImport:(NTYTPreparedImport *)prepared

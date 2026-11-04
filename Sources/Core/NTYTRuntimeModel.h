@@ -3,6 +3,7 @@
 #import "NTYTListDefinition.h"
 #import "NTYTTypes.h"
 #import "NTYTBlockOptionState.h"
+#import "NTYTDirectOptionState.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -40,7 +41,6 @@ NS_ASSUME_NONNULL_BEGIN
                        matcherExpression:(NTYTMatcherExpression *)matcherExpression;
 + (instancetype)predicateModifierWithKind:(NTYTModifierKind)kind
                                   negative:(BOOL)negative;
-+ (instancetype)videoModifierNegative:(BOOL)negative;
 - (instancetype)init NS_UNAVAILABLE;
 
 @end
@@ -73,11 +73,13 @@ NS_ASSUME_NONNULL_BEGIN
 
 @interface NTYTRuntimeSettingsSnapshot : NSObject
 
-@property(nonatomic, copy, readonly) NSDictionary<NSNumber *, NTYTRuntimeListState *> *listStates;
+@property(nonatomic, copy, readonly) NSDictionary<NSNumber *, NTYTRuntimeListState *> *listStateMap;
 @property(nonatomic, strong, readonly) NTYTBlockOptionState *blockOptionState;
+@property(nonatomic, strong, readonly) NTYTDirectOptionState *directOptionState;
 
-- (instancetype)initWithListStates:(NSDictionary<NSNumber *, NTYTRuntimeListState *> *)listStates
-                            blockOptionState:(NTYTBlockOptionState *)blockOptionState NS_DESIGNATED_INITIALIZER;
+- (instancetype)initWithListStateMap:(NSDictionary<NSNumber *, NTYTRuntimeListState *> *)listStateMap
+                       blockOptionState:(NTYTBlockOptionState *)blockOptionState
+                      directOptionState:(NTYTDirectOptionState *)directOptionState NS_DESIGNATED_INITIALIZER;
 - (instancetype)init NS_UNAVAILABLE;
 - (nullable NTYTRuntimeListState *)stateForListID:(NTYTListID)listID;
 + (instancetype)emptySnapshot;
